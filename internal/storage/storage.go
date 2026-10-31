@@ -45,138 +45,19 @@ func (S *Storage) withTx(tx *sql.Tx) *Storage {
 	}
 }
 
-func SetUpStorage(dbPassword string) *sql.DB {
-	dsn := "postgres://postgres:" + dbPassword + "@localhost:5432/postgres"
-
-	postgres_db, err := sql.Open("pgx", dsn)
-	if err != nil {
-		logger.Fatal("Can't open connection to the postgres data base ", err) //gracefull shut
-	}
-
-	err = postgres_db.Ping()
-	if err != nil {
-		logger.Fatal("Error during connection to the postgres data base ", err)
-	}
-
-	logger.Println("Connection to postgres data base was successfully established")
-
-	_, err = postgres_db.Exec("SELECT 1 FROM pg_database WHERE datname = 'telegram_bot'")
-	if err == nil {
-		logger.Println("Data base Telegram_Bot already exists")
-	} else {
-		_, err = postgres_db.Exec("CREATE DATABASE Telegram_Bot")
-		if err != nil {
-			logger.Println("Can't create database ", err)
-		} else {
-			logger.Println("Data base Telegram_Bot was successfully created")
-		}
-	}
-
-	postgres_db.Close()
-
-	newDSN := "postgres://postgres:" + dbPassword + "@localhost:5432/telegram_bot"
-
-	db, err := sql.Open("pgx", newDSN)
+func ConnectToStorage(dbUrl string) *sql.DB {
+	db, err := sql.Open("pgx", dbUrl)
 	if err != nil {
 		logger.Fatal("Can't open connection to the Telegram_Bot database ", err)
 	}
 
 	err = db.Ping()
 	if err != nil {
-		logger.Fatal("Error during connection to the Telegram_Bot data base ", err)
+		logger.Fatal("Can't connect to the Telegram_Bot data base ", err)
 	}
 
 	logger.Println("Connection to Telegram_Bot data base was successfully established")
 
-	query := `
-		CREATE TABLE IF NOT EXISTS CHATS (
-		ChatID BIGINT NOT NULL, 
-		USERNAME VARCHAR(50) NOT NULL, 
-		TYPE VARCHAR(50) NOT NULL, 
-		CONSTRAINT pk_chat PRIMARY KEY(ChatID))
-		`
-
-	_, err = db.Exec(query)
-	if err != nil {
-		logger.Fatal("Error during creation of CHATS table: ", err)
-	} else {
-		logger.Println("Table CHATS table successfully created")
-	}
-
-	query = `
-		CREATE TABLE IF NOT EXISTS STICKERS (
-			FileUniqueID VARCHAR(100) NOT NULL,
-			FileID VARCHAR(100) NOT NULL,
-			Emoji VARCHAR (20) NOT NULL, 
-			SetName VARCHAR(100) NOT NULL,
-			CONSTRAINT pk_uniqueid PRIMARY KEY(FileUniqueID)
-		)
-	`
-
-	_, err = db.Exec(query)
-	if err != nil {
-		logger.Fatal("Error dutring creation of STICKERS table: ", err)
-	} else {
-		logger.Println("Table STICKER table successfully created")
-	}
-
-	query = `
-		CREATE TABLE IF NOT EXISTS MESSAGES (
-		MessageID BIGINT NOT NULL, 
-		UserID BIGINT NOT NULL, 
-		UserName VARCHAR(100) NOT NULL,
-		ChatID BIGINT NOT NULL, 
-		Text VARCHAR(4096), 
-		StickerID VARCHAR(100), 
-		CreatedON TIMESTAMPTZ NOT NULL, 
-		Deleted BOOL NOT NULL,
-		CONSTRAINT unique_message UNIQUE(MessageID, ChatID),
-		CONSTRAINT fk_chat FOREIGN KEY(ChatID) REFERENCES CHATS(ChatID) ON DELETE CASCADE,
-		CONSTRAINT fk_stickerid FOREIGN KEY(StickerID) REFERENCES STICKERS(FileUniqueID) ON DELETE CASCADE)
-		`
-
-	_, err = db.Exec(query)
-	if err != nil {
-		logger.Fatal("Error dutring creation of MESSAGES table: ", err)
-	} else {
-		logger.Println("Table MESSAGES table successfully created")
-	}
-
-	query = `
-		CREATE TABLE IF NOT EXISTS EXPECTED_MESSAGES (
-		ChatID BIGINT NOT NULL,
-		UserID BIGINT NOT NULL,
-		State VARCHAR(50) NOT NULL,
-		CreatedON TIMESTAMPTZ NOT NULL,
-		CONSTRAINT fk_chatid FOREIGN KEY(ChatID) REFERENCES CHATS(ChatID) ON DELETE CASCADE,
-		CONSTRAINT unique_pair UNIQUE(ChatID, UserID))
-	`
-	_, err = db.Exec(query)
-	if err != nil {
-		logger.Fatal("Error dutring creation of EXPECTED_MESSAGES table: ", err)
-	} else {
-		logger.Println("EXPECTED_MESSAGES table was successfully created")
-	}
-
-	query = `
-		CREATE TABLE IF NOT EXISTS TRIGGERS (
-		ChatID BIGINT NOT NULL,
-		UserID BIGINT NOT NULL,
-		Username VARCHAR(100) NOT NULL,
-		TriggerType VARCHAR(20) NOT NULL,
-		Trigger VARCHAR(4096),
-		TriggerResp VARCHAR(4096),
-		RespType VARCHAR(20),
-		CONSTRAINT unique_identifier UNIQUE(ChatID, Trigger),
-		CONSTRAINT fk_chat_id FOREIGN KEY(ChatID) REFERENCES CHATS(ChatID) ON DELETE CASCADE)
-	`
-
-	_, err = db.Exec(query)
-	if err != nil {
-		logger.Fatal("Error dutring creation of TRIGGERS table: ", err)
-	} else {
-		logger.Println("TRIGGERS table was successfully created")
-	}
 	return db
 }
 

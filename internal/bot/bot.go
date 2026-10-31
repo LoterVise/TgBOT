@@ -23,12 +23,12 @@ type Bot struct {
 	Storage  *storage.Storage
 }
 
-func NewBot(botToken, dbPassword string) *Bot {
+func NewBot(botToken, dbUrl string) *Bot {
 	bot := &Bot{
 		Client: client.NewClient(botToken),
 		Logger: log.New(os.Stdout, "Bot log:\t", log.Lshortfile|log.LstdFlags),
 		Storage: func() *storage.Storage {
-			storage := storage.NewStorage(storage.SetUpStorage(dbPassword))
+			storage := storage.NewStorage(storage.ConnectToStorage(dbUrl))
 			return storage
 		}(),
 	}

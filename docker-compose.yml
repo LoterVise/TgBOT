@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: postgre_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-LtsBot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-lts_tgbot_db}
+    volumes: 
+      - tg_bot:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-LtsBot} -d ${POSTGRES_DB:-lts_tgbot_db}"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  db_init:
+    image: migrate/migrate
+    container_name: db_init
+    volumes:
+      - ./migrations:/migrations
+    command:
+      - -path=/migrations
+      - -database=postgres://${POSTGRES_USER:-LtsBot}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-lts_tgbot_db}?sslmode=disable
+      - up
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+
+  bot:
+    build: .
+    container_name: tg_bot
+    stdin_open: true
+    tty: true
+    environment:
+      - DB_URL=postgres://${POSTGRES_USER:-LtsBot}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-lts_tgbot_db}?sslmode=disable
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      db_init:
+        condition: service_completed_successfully
+    networks:
+      - internal
+    restart: unless-stopped
+
+    
+volumes:
+  tg_bot:
+
+networks:
+  internal:
+    name: internal
+    driver: bridge
+
+  
