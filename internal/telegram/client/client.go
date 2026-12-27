@@ -98,6 +98,10 @@ func (c *Client) DeleteMessage(param *telegram.DeleteMessage) error {
 }
 
 func (c *Client) doPostRequest(method string, param telegram.InputStruct) (response []byte, err error) {
+	return c.doPostRequestWithContext(context.Background(), method, param)
+}
+
+func (c *Client) doPostRequestWithContext(ctx context.Context, method string, param telegram.InputStruct) (response []byte, err error) {
 	p, err := json.Marshal(param)
 	if err != nil {
 		return nil, fmt.Errorf("Paraments can't be marshalled, %w", err)
@@ -105,7 +109,7 @@ func (c *Client) doPostRequest(method string, param telegram.InputStruct) (respo
 
 	b := bytes.NewBuffer(p)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*65)
+	ctx, cancel := context.WithTimeout(ctx, time.Second*65)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, "POST", c.url.String()+"/"+method, b)
@@ -134,13 +138,13 @@ func (c *Client) doPostRequest(method string, param telegram.InputStruct) (respo
 	return data, nil
 }
 
-func (c *Client) GetUpdate(offset int64) ([]telegram.Update, error) {
+func (c *Client) GetUpdate(ctx context.Context, offset int64) ([]telegram.Update, error) {
 	param := telegram.GetUpdate{
 		Offset:  offset,
 		Timeout: 60,
 	}
 
-	resp, err := c.doPostRequest("getUpdates", &param)
+	resp, err := c.doPostRequestWithContext(ctx, "getUpdates", &param)
 	if err != nil {
 		return nil, fmt.Errorf("An error occurred during getUpdate request %w", err)
 	}

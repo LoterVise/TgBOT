@@ -15,12 +15,14 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var logger = log.New(os.Stdout, "Main Log:\t", log.LstdFlags|log.Llongfile)
+
 func main() {
 	botToken, dbUrl, maxGoroutines := getEnv()
 
-	ctx, _ := context.WithCancel(context.Background())
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 
-	ctx, _ = signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
 
 	run(ctx, botToken, dbUrl, maxGoroutines)
 }
@@ -46,14 +48,16 @@ func run(ctx context.Context, botToken, dbUrl string, maxGoroutines int) {
 	}()
 
 	wg.Wait()
+
+	if err := bot.Storage.Close(); err != nil {
+		logger.Println("Can't properly close db connection", err)
+	}
 }
 
 func getEnv() (botToken, dbUrl string, maxGoroutines int) {
-	logger := log.New(os.Stdout, "Main Log:\t", log.LstdFlags|log.Llongfile)
-
 	err := godotenv.Load()
 	if err != nil {
-		logger.Printf("Can't find file .env, %s\n", err)
+		logger.Print("Can't find file .env, ", err)
 	}
 
 	botToken = os.Getenv("TG_BOT_TOKEN")

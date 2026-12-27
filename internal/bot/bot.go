@@ -66,7 +66,7 @@ func (b *Bot) Fetch(ctx context.Context, maxGoroutines int) {
 			return
 
 		default:
-			updates, err := b.Client.GetUpdate(offset)
+			updates, err := b.Client.GetUpdate(ctx, offset)
 			if err != nil {
 				b.Logger.Println("An error occurred during b.Client.GetUpdate: ", err)
 				continue

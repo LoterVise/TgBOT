@@ -9,8 +9,8 @@ var ErrUserNotified = errors.New("User already nitified")
 var ErrTriggerDontExists = errors.New("There is no such trigger in this chat")
 
 func TrancateText(text string, maxLen int) string {
-	if len(text) > maxLen {
-		runes := []rune(text)
+	runes := []rune(text)
+	if len(runes) > maxLen {
 		return string(runes[:maxLen-3]) + "..."
 	}
 	return text

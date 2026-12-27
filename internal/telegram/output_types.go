@@ -39,7 +39,7 @@ type Message struct {
 	MessageID int64   `json:"message_id"`
 	From      User    `json:"from"`
 	Chat      Chat    `json:"chat"`
-	Date      int64   `sson:"date"`
+	Date      int64   `json:"date"`
 	Text      string  `json:"text"`
 	Sticker   Sticker `json:"sticker"`
 	Left_Chat User    `json:"left_chat_member"` //для відсетження чи кікнули бота з чату

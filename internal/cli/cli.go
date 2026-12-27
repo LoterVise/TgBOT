@@ -27,6 +27,7 @@ func RunCMD(ctx context.Context, bot *bot.Bot) {
 
 			if err != nil {
 				logger.Println(fmt.Errorf("Can't read the input from Stdin %w", err))
+				return
 			}
 
 			select {
@@ -42,7 +43,10 @@ func RunCMD(ctx context.Context, bot *bot.Bot) {
 		case <-ctx.Done():
 			return
 
-		case command := <-inputChan:
+		case command, ok := <-inputChan:
+			if !ok {
+				return
+			}
 
 			command = strings.TrimSpace(strings.ToLower(command))
 

@@ -125,7 +125,7 @@ func (S *Storage) InsertMessage(message *telegram.Message) (err error) {
 		return err
 	}
 
-	tx.Commit()
+	err = tx.Commit()
 	if err != nil {
 		return fmt.Errorf("Can't commit transaction %w", err)
 	}
@@ -317,14 +317,14 @@ func (S *Storage) AddTriggerResponse(message *telegram.Message) (err error) {
 	tx, err := S.txCreator.Begin()
 	if err != nil {
 		return errors.Join(fmt.Errorf("Can't create transaction. Can't add trigger response %w", err),
-			S.DeleteExpectedMessage(message), S.DeleteTrigger(message, false))
+			S.DeleteExpectedMessage(message), S.DeleteUnfinishedTrigger(message))
 	}
 
 	defer func() {
 		if err != nil {
-			err = errors.Join(fmt.Errorf("Can't add trigger response %w", err), S.DeleteExpectedMessage(message),
-				S.DeleteTrigger(message, false))
 			tx.Rollback()
+			err = errors.Join(fmt.Errorf("Can't add trigger response %w", err), S.DeleteExpectedMessage(message),
+				S.DeleteUnfinishedTrigger(message))
 		}
 	}()
 
@@ -515,7 +515,7 @@ func (S *Storage) DeleteTrigger(message *telegram.Message, IsAdmin bool) (err er
 		DELETE FROM TRIGGERS WHERE ChatID = $1 AND Trigger = $2 AND (UserID = $3 OR $4)
 	`
 
-	resp, err := S.db.Exec(query, message.Chat.ID, strings.TrimSpace(message.Text+message.Sticker.FileUniqueID),
+	resp, err := S.db.Exec(query, message.Chat.ID, strings.TrimSpace(strings.ToLower(message.Text)+message.Sticker.FileUniqueID),
 		message.From.UserID, IsAdmin)
 
 	if err != nil {
@@ -596,4 +596,8 @@ func (S *Storage) DeleteOldMessages() error {
 	}
 
 	return nil
+}
+
+func (S *Storage) Close() error {
+	return S.txCreator.Close()
 }
